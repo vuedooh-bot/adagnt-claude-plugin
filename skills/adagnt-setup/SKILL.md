@@ -10,12 +10,7 @@ Bring a new workspace from zero to fully connected. Work through the phases in o
 ## Phase 1 — Confirm the MCP connection
 
 1. Check whether AdAgnt tools (for example `get_connections_status`) are available in this session.
-2. If they are not, the server is not registered yet. Point the user at the connector configs in `plugins/` for their client:
-   - Claude Code: `plugins/claude-code/.mcp.json`
-   - Cursor: `plugins/cursor/mcp.json`
-   - Codex: `plugins/codex/config.toml`
-   - ChatGPT: `plugins/chatgpt/README.md`
-   The default local endpoint is `http://localhost:8734/mcp`.
+2. If they are not, AdAgnt is not connected in this client yet. AdAgnt comes with the client's own AdAgnt entry: in Claude, this plugin's AdAgnt connector; in ChatGPT, the AdAgnt app. Ask the user to turn it on there; the first AdAgnt tool call opens AdAgnt's sign-in in the browser. Nothing else needs to be installed.
 3. Once tools appear, call `get_usage_status` to confirm the account is active and to learn the plan's write allowance. Tell the user what plan they are on and how many reads and changes they have left this month (`reads_left`, `writes_left`; null means no limit). Ad accounts are unlimited on every plan, so there is no account limit to report.
 
 ## Phase 2 — Connect ad platforms
