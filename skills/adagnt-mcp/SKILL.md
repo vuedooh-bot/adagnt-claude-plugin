@@ -13,9 +13,11 @@ they are the same handful of avoidable mistakes. This is that list.
 Tools operate on the user's *primary* account for a platform unless told
 otherwise.
 
-- `list_connected_accounts` — what is connected, and which is primary
-- `get_connections_status` — whether a platform is linked and healthy
+- `get_connections_status` — what is connected: every platform, its live accounts by name, and a Connect link for the rest
+- `list_connected_accounts` — the account ids the other tools take, and which is primary
 - `switch_primary_account` — change the default (a write)
+
+`get_connections_status`, `list_connected_accounts` and `list_pending_actions` start with the AdAgnt login they are for: a chat can hold more than one AdAgnt login, and each answers for its own accounts.
 
 **Amazon is different.** Every Amazon tool needs a **profile**, which pairs an
 advertiser account with one marketplace. Call `amazon_list_profiles` first and
@@ -55,12 +57,13 @@ never promise them a smaller number — Google itself allows 3–15 headlines an
 
 ## 3. Order of operations that actually matters
 
-- **`get_roas_estimates` throws without saved revenue assumptions.** Check
+- **`get_revenue_attribution` throws without saved revenue assumptions.** Check
   `list_revenue_sources` first; if empty, propose `set_revenue_assumptions`
   (a provider label plus the user's average order value — nothing is connected
   to GA4, Shopify, Stripe or Klaviyo; revenue is modelled as conversions ×
-  order value over 90 days) and wait for approval. Do not call it and report
-  the error as a finding.
+  order value for the days each report covers) and wait for approval. Do not
+  call it and report the error as a finding. `get_roas_estimates` answers
+  without them, from each platform's own conversion value.
 - **Keyword research before campaign creation.** `research_keywords` returns
   real volumes, competition and bid ranges. Inventing keywords wastes the
   user's money.
@@ -79,7 +82,7 @@ never promise them a smaller number — Google itself allows 3–15 headlines an
 | `FORBIDDEN` | This agent may not do that, for example approve a proposal it filed itself | Say who can: the account owner, on the card or in the AdAgnt app. Do not retry. |
 | `NOT_SUPPORTED` | The operation is not available on this driver | Not a bug. Say so plainly and stop. |
 | `PLATFORM_ERROR` | The ad platform itself rejected the call | Report the platform's reason. Do not retry a write. |
-| `QUOTA_EXCEEDED` | A monthly allowance was reached (free plan: 20 reads and 10 changes a month; no cap during launch, so not returned until launch ends) | Report it. `get_usage_status` shows what is left and the reset date. |
+| `QUOTA_EXCEEDED` | A monthly allowance was reached (Free plan: 100 reads and 10 changes a month). The message says when the allowance starts again and where the plans are | Pass the message on as it is. `get_usage_status` shows what is left, the reset date and the plans above. |
 
 **Known `NOT_SUPPORTED`: AppLovin on a live account.** All writes throw, plus
 creative-set listing, asset listing and targeting search. Campaign reads and
@@ -113,10 +116,9 @@ than implying a bug.
 ## 6. Quota
 
 Every plan, free included, connects any number of ad accounts. The free plan
-allows 20 reads (reports, analysis, diagnostics) and 10 writes a month; paid
-plans read without limit and allow more writes (Agency has no cap). During
-launch no plan is capped: calls are counted and nothing is refused, and
-`get_usage_status` says so (`limits_enforced: false`). `get_usage_status` returns the plan, this month's reads and
+allows 100 reads (reports, analysis, diagnostics) and 10 writes a month; paid
+plans read without limit and allow more writes (Agency has no cap). A call
+past the plan's monthly allowance returns `QUOTA_EXCEEDED`; when 20 are left, when 10 are left and when three or fewer are left, the answer carries a note saying how many. `get_usage_status` returns the plan, this month's reads and
 writes so far, how many are left (null = no limit on this plan), the reset
 date, and the plans above. When an allowance is hit, the tool stops cleanly —
 nothing is left half-changed.

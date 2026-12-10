@@ -44,8 +44,9 @@ the user names one; a short window leaves more of the spend too early to call.
   every account (campaigns only) and returns one row per account.
 - **Reddit Ads:** `reddit_analyze_wasted_spend`, campaigns, one account per call.
 - **X Ads:** `x_ads_analyze_wasted_spend`, campaigns, one account per call.
-- **Amazon Ads:** no wasted-spend tool, and the ledger does not judge Amazon
-  yet. Amazon's reports are reports; call nothing in them wasted.
+- **Amazon Ads:** `amazon_get_negative_keyword_suggestions`, Sponsored Products
+  campaigns and their search terms, one profile per call, with orders as
+  conversions. Sponsored Brands and Display search terms are not read.
 - **AppLovin:** no wasted-spend tool. Its campaign report carries the ledger's
   line; report that line.
 - A platform that answers it is **not connected** or **coming soon** is not

@@ -63,7 +63,7 @@ Details: https://mcp.adagnt.com/privacy
 
 ## Plans
 
-Free: every ad account you run, 20 reads and 10 changes a month (no cap during launch),
+Free: every ad account you run, 100 reads and 10 changes a month,
 no card needed. Paid plans read without limit and allow more changes; Agency
 has no cap. Prices: https://adagnt.com/#pricing.
 

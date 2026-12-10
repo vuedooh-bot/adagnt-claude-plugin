@@ -16,21 +16,24 @@ Check what is saved with `list_revenue_sources`. If nothing is set, or the user 
 - `source` — one of `ga4`, `shopify`, `stripe`, `klaviyo`: the provider the user sells through. It is kept as a label on the assumptions only; nothing is connected to it or pulled from it. Say that before you call.
 - `property_id` — optional store or property identifier, stored next to the label for the user's reference.
 - `average_order_value` — the number that drives every estimate (default 120). Ask for a realistic figure for the user's business rather than defaulting; a wrong order value scales every verdict with it.
+- `currency` — the three-letter code the order value is in (USD, SAR). It is applied to ad accounts that bill in that currency; nothing is converted. Saved without one, it is applied only when every ad account bills in one currency.
 
-Saving the assumptions is a write, but to AdAgnt's own records, not to any ad account or provider. Confirm the provider label and order value with the user first. The call backfills a 90-day modelled revenue baseline from every connected platform's campaign conversions and returns `revenue_basis` and a message saying the figures are modelled; pass that on. Verify with `list_revenue_sources` afterward.
+Saving the assumptions is a write, but to AdAgnt's own records, not to any ad account or provider. Confirm the provider label and order value with the user first. The call reads no ad account: revenue is modelled in each report, from the conversions the platforms give for the days that report covers. It returns `revenue_basis` and a message saying the figures are modelled; pass that on. Verify with `list_revenue_sources` afterward.
 
-One set of assumptions is enough. If the user saves several, the modelled events are joined from all of them, so make sure the order values describe different parts of the business rather than the same orders twice.
+One set of assumptions counts at a time. Saving a new one replaces the one before, and every report then uses the new order value, for earlier days too.
 
 ## Step 2 — Read the ROAS estimates
 
-`get_roas_estimates` returns, per campaign, modelled revenue ÷ spend, ranked worst-to-best, each with a verdict. Thresholds: kill below 0.8, fix from 0.8, keep from 1.5, scale from 3.0. The numbers are modelled, so present them as estimates. What the verdicts mean and what to do:
+`get_roas_estimates` returns, per campaign, modelled revenue ÷ spend, ranked worst-to-best, each with a verdict. Amounts are in each account's currency, and totals are per currency, never added across. An account the order value does not apply to rests on the platform's own conversion value, and the result says so in `order_value_note`. ROAS ranks campaigns with 10 conversions or more: scale from 3.0, keep from 1.5, fix below that. Each row carries a `reason`. The modelled numbers are estimates, so present them as such. What the verdicts mean and what to do:
 
-- **kill** — spend with no modelled revenue to show for it over the window, which means few or no reported conversions. Recommend pausing; the burden of proof is on the campaign now. Check one thing first: is the sales cycle longer than the date range? A 30-day window will condemn a 60-day B2B cycle unfairly.
-- **fix** — conversions are coming in, but the ratio is bad at the user's order value. Something specific is usually broken: targeting, landing page, bid strategy or creative. Diagnose before touching budget — `adagnt-performance` has the anomaly tools.
+- **kill** — spend proven wasted: no conversions where the account's own results say some were due, with under 1 chance in 20 that it is luck. Recommend pausing. Check one thing first: is the sales cycle longer than the date range? A 30-day window will condemn a 60-day B2B cycle unfairly.
+- **fix** — conversions are coming in, but the ratio is bad. A campaign that converts is never one to kill. Something specific is usually broken: targeting, landing page, bid strategy or creative. Diagnose before touching budget — `adagnt-performance` has the anomaly tools.
 - **keep** — earning its budget on the estimate. Leave it alone. Not every campaign needs an intervention this week.
 - **scale** — high estimated ROAS with headroom. Propose a budget increase in steps (20–30% at a time), not a doubling — efficiency usually falls as spend rises.
+- **too_early** — too little spend, or too few conversions, to prove anything. Leave it running; the reason says what is missing.
+- **not_judged** — the account records no conversions, or no value for them. Fix the tracking, or save an order value in that currency.
 
-Set `min_spend` so tiny campaigns don't pollute the ranking (default 10 is fine; raise it on large accounts). Use the same `date_range` the user's targets are stated in.
+Set `min_spend` so tiny campaigns don't crowd the list (default 10, in each account's currency; raise it on large accounts). They stay in the totals. Use the same `date_range` the user's targets are stated in.
 
 Present the ranking worst-first, exactly as returned — the user's biggest losses are the lede, not the wins.
 
